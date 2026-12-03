@@ -76,28 +76,7 @@ jobs:
       # 从 Secrets 还原正式签名证书：KEYSTORE_BASE64 解码到 runner 临时目录
       # （不落仓库、不进 Artifacts，runner 销毁即消失）。四项 Secrets 缺一即报错退出，
       # 避免 nightly 悄悄产出未签名包（本地构建不经过这里 ⇒ release 仍是未签名包）。
-      # 用 printf 而不是 echo 解码，防止个别 shell 对长字符串加换行/截断。
-      - name: Restore release keystore
-        if: env.SKIP_BUILD != '1'
-        env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: |
-          set -e
-          for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
-            if [ -z "${!name}" ]; then
-              echo "::error::缺少 Secrets.$name（仓库 Settings → Secrets and variables → Actions）"
-              exit 1
-            fi
-          done
-          KEYSTORE_FILE="$RUNNER_TEMP/yunx-release.jks"
-          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_FILE"
-          # 先用 keytool 验一遍密钥库与口令、别名是否存在：早失败，别等 R8 跑完十分钟才发现
-          keytool -list -keystore "$KEYSTORE_FILE" -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" > /dev/null
-          echo "YUNX_KEYSTORE_FILE=$KEYSTORE_FILE" >> "$GITHUB_ENV"
-          echo "::notice::发布签名证书已就绪（别名 $KEY_ALIAS）"
+      # 用 printf 而不是 echo 解码，防止个别 shel
 
       - name: Build release APK
         if: env.SKIP_BUILD != '1'
